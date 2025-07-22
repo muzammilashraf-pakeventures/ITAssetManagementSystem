@@ -1,0 +1,6 @@
+id,name,type,purchase_date,vendor_id,assigned_to,status
+1,Muzammil,hardware,2002-11-06,1,Muzammil,assigned
+2,Laptop ,hardware ,2025-2-12,1,Muzammil,assigned
+3,HeadSet,hardware ,2025-12-12,1,Muzammil,assigned
+4,BaseCharger,"hardware , base charger ",2024-3-2,1,,available
+5,iphone,hardware,2025-07-22,1,,available

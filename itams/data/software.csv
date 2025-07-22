@@ -1,0 +1,3 @@
+id,name,type,purchase_date,vendor_id,assigned_to,status,license_key,expiry_date
+,,,,0,,available,,
+,AWS,software,2022-10-10,1,,available,lis-231,2025-22-2
