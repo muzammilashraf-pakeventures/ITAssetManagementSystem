@@ -1,0 +1,1249 @@
+<%= javascript_include_tag Ckeditor.cdn_url %>
+<% @liquid_container_class = 'fixed-container' %>
+<div class="well">
+  <%= error_messages_for :bike_model %>
+  <%= form_for([:admin,@bike_model], :html=>{:multipart => true, :class => "form-horizontal", "data-parsley-validate" => ""} ) do |f| %>
+
+    <%= f.hidden_field :next_year_model %>
+    <%= f.hidden_field :parent_id %>
+    <%= f.hidden_field :bike_manufacturer_id if :parent_id.present? %>
+
+  <% unless @bike_model.next_year_model %>
+    <div class="form-group">
+      <label class="col-md-4">Manufacturer: </label>
+      <div class="col-md-8">
+        <%= f.select :bike_manufacturer_id, BikeManufacturer.all_manufacturers_name_id , {:prompt => "All Makes"}, :class=>"chzn-select", "data-parsley-required" => "true", "data-parsley-trigger" => "change", :disabled => !@bike_model.new_record? %>
+      </div>
+    </div>
+
+    <% BikeModel.locale_columns(:name).each do |column| %>
+    <div class="form-group">
+      <%= f.label column,:class=> "col-md-4" %>
+      <div class="col-md-8">
+        <%= f.text_field column, "placeholder" => "Model Name", "data-parsley-required" => "true", "data-parsley-trigger" => "change"  %>
+      </div>
+    </div>
+    <% end %>
+  <% end %>
+
+    <div class="form-group">
+      <label class="col-md-4"> <%= @bike_model.next_year_model ? "Estimated Price: " : "Price: " %>  </label>
+      <div class="col-md-8">
+        <%= f.text_field :price, "placeholder" => "Price", "data-parsley-type" => "number", "data-parsley-trigger" => "change" %>
+      </div>
+    </div>
+
+    <% BikeManufacturer.locale_columns(:description).each do |column| %>
+    <div class="form-group">
+      <%= f.label column,:class=> "col-md-4" %>
+      <div class="col-md-8">
+        <%= f.cktext_area column %>
+      </div>
+    </div>
+    <% end %>
+
+        <div class="form-group">
+          <label class="col-md-4">Pros: </label>
+          <div class="col-md-8">
+            <div >
+              <div class="pros_fields_wrap"></div>
+            </div>
+            <%=link_to(" Click To Enter More Pros ", "javascript:", :name => "pros", :divclass => "pros_fields_wrap", :class => 'btn btn-primary mt10 add_pros_button', :onclick => 'addProOrCon(this)') %>
+            <div id="error" style="margin-top:10px"></div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="col-md-4">Pros UR: </label>
+          <div class="col-md-8">
+            <div >
+              <div class="pros_ur_fields_wrap"></div>
+            </div>
+            <%=link_to(" Click To Enter More Pros UR ", "javascript:", :name => "pros_ur", :divclass => "pros_ur_fields_wrap", :class=>'btn btn-primary mt10 add_pros_ur_button', :onclick => 'addProOrCon(this)') %>
+            <div id="error" style="margin-top:10px"></div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="col-md-4">Cons: </label>
+          <div class="col-md-8">
+            <div >
+              <div class="cons_fields_wrap"></div>
+            </div>
+            <%=link_to(" Click To Enter More Cons ", "javascript:", :name => "cons", :divclass => "cons_fields_wrap", :class=>'btn btn-primary mt10 add_cons_button', :onclick => 'addProOrCon(this)') %>
+            <div id="error" style="margin-top:10px"></div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="col-md-4">Cons UR: </label>
+          <div class="col-md-8">
+            <div >
+              <div class="cons_ur_fields_wrap"></div>
+            </div>
+            <%=link_to(" Click To Enter More Cons UR ", "javascript:", :name => "cons_ur", :divclass => "cons_ur_fields_wrap", :class=>'btn btn-primary mt10 add_cons_ur_button', :onclick => 'addProOrCon(this)') %>
+            <div id="error" style="margin-top:10px"></div>
+          </div>
+        </div>
+
+  <% unless @bike_model.next_year_model %>
+    <div class="form-group">
+      <label class="col-md-4">Launch Year:</label>
+      <div class="col-md-8">
+        <div id="datetimepicker" class="input-group">
+          <span class="input-group-addon">
+        <i class="fa fa-calendar" data-time-icon="fa fa-clock-o" data-date-icon="fa fa-calendar"></i>
+        </span>
+        <%= f.text_field :launch_year, 
+            value: @bike_model.launch_year.blank? ? nil : @bike_model.launch_year.strftime("%Y-%m-%d"), 
+            placeholder: "YYYY-MM-DD", 
+            data: { format: "yyyy-MM-dd", behaviour: "datepicker" }, 
+            "data-parsley-pattern" => "^\\d{4}-\\d{2}-\\d{2}$",
+            "data-parsley-required" => "true",
+            "data-parsley-required-message" => "Launch year is required",
+            "data-parsley-pattern-message" => "Date format must be YYYY-MM-DD"
+        %>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-group">
+        <label class="col-md-4">Fuel Type :</label>
+        <div class="col-md-8">
+          <%= f.select :fuel_type, ["Petrol", "Electric"], {:prompt => 'Select Fuel Type',"data-parsley-required" => "true"}, {:onchange => "show_relevant_fuel_type_fields(this.value);"} %>
+        </div>
+    </div>
+
+    <div class="form-group">
+      <label class="col-md-4">Body Type:</label>
+      <div class="col-md-8">
+        <%= f.select :bike_body_type_id,BikeBodyType.all.collect{|bike_body_type| [bike_body_type.name,bike_body_type.id] },{:prompt => "- Select Body Type -", "data-parsley-required" => "true"}, "data-parsley-trigger" => "change" %>
+      </div>
+    </div>
+
+    <% if controller.action_name.include?("edit") && !@bike_model.pictures.blank? %>
+      <div class="form-group">
+        <label class="col-md-4">Uploaded Pictures : </label>
+        <div class="col-md-8">
+          <ul id="uploaded_pictures">
+            <%= render :partial=>"pictures",:locals=>{:pictures=> @bike_model.pictures}%>
+          </ul>
+        </div>
+      </div>
+    <% end %>
+
+    <div class="form-group">
+      <label class="col-md-4">Upload Pictures : </label>
+      <div class="col-md-8">
+        <div id="img_upload" class="clearfix mb20">
+          <div id="moreUploads">
+              <%= hidden_field_tag :pictures_count, 1 %>
+                <%= hidden_field_tag :pictures_ids, "" %>
+                <div id="div0">
+                  <div class="row clearfix mb10">
+                    <div class="col-md-4">
+                      <input type="radio" name="cover_photo" value="0"> Cover Photo<br>
+                      <input id="file_upload_0" name="file_upload[0]" type="file" />
+                    </div>
+                    <div class="col-md-3">
+                      <input id="picture_description_0" name="image_description[0]" type="text" style="width:100%" />
+                    </div>
+                    <div class="col-md-2">
+                      <input placeholder="Set image position" id="image_position_0" name="image_position[0]" type="number" style="width:100%" min="1" max="100" />
+                    </div>
+                  </div>
+
+                </div>
+          </div>
+          <p class="hint">Pictures should be in "jpeg, jpg, pjpeg, png, gif, bmp" format only.</p>
+        </div>
+         <a href="javascript:void(0)" class="add-image">Add another field</a>
+      </div>
+    </div>
+  <% end %>
+
+    <div class="form-group">
+      <label class="col-md-4"></label>
+      <div class="col-md-8">
+        <%= check_box :bike_model,:is_published %> Published?
+      </div>
+    </div>
+    
+    <div class="form-group">
+      <label class="col-md-4"></label>
+      <div class="col-md-8">
+        <%= check_box :bike_model,:up_coming %> Up Coming?
+      </div>
+    </div>
+
+  <% unless @bike_model.next_year_model %>
+
+    <div class="form-group">
+      <label class="col-md-4"></label>
+      <div class="col-md-8">
+        <%= check_box :bike_model,:popular %> Popular?
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="col-md-4"></label>
+      <div class="col-md-8">
+        <%= check_box :bike_model,:is_active %> Active?
+      </div>
+    </div>
+
+    <!-- ELECTRIC BIKE FIELDS - Ordered according to "Existing Electric Spaces on PW Admin Panel" column -->
+    <div id="fields-for-electric-engines">
+
+        <!-- 1. Battery Capacity (kWh) -->
+        <div class="form-group">
+          <label class="col-md-4">Battery Capacity :</label>
+            <div class="col-md-8">
+                <span class="field-desc">kWh</span>
+                <%=  f.text_field :battery_capacity,
+                     size: 20,
+                     value: ( @bike_model ? @bike_model.battery_capacity : "" ),
+                     "data-parsley-type"=>"number",
+                     "data-parsley-trigger" => "change",
+                     "data-parsley-maxlength"=>"10",
+                     "data-parsley-min" => "1",
+                     "class" => "pull-left"
+                %>
+            </div>
+        </div>
+
+        <%= f.fields_for :extra_fields do |o| %>
+          <!-- 2. Load Capacity -->
+          <div class="form-group">
+            <label class="col-md-4">Load Capacity</label>
+            <div class="col-md-8">
+              <div class="pull-left">
+                <%= o.text_field :load_capacity_kg, value: @bike_model.extra_fields[:load_capacity_kg], "data-parsley-type"=>"digits", "data-parsley-maxlength"=>"4" %>
+              </div>
+              <span class="field-desc">KG</span>
+            </div>
+          </div>
+
+          <!-- 3. Speedometer -->
+          <div class="form-group">
+            <label class="col-md-4">Speedometer</label>
+            <div class="col-md-8">
+              <%= o.select :speedometer, options_for_select(["Analogue","Digital","MID"], @bike_model.extra_fields[:speedometer]), { prompt: "- Select -" } %>
+            </div>
+          </div>
+
+          <!-- 4. Smartphone Connectivity -->
+          <div class="form-group">
+            <label class="col-md-4">Smartphone Connectivity</label>
+            <div class="col-md-8">
+              <%= o.text_field :smartphone_connectivity, value: @bike_model.extra_fields[:smartphone_connectivity] %>
+            </div>
+          </div>
+
+          <!-- 5. Reverse Mode -->
+          <div class="form-group">
+            <label class="col-md-4">Reverse Mode</label>
+            <div class="col-md-8">
+              <%= o.check_box :reverse_mode, checked: @bike_model.extra_fields[:reverse_mode].to_i.one?, "class" => "nomargin" %>
+            </div>
+          </div>
+
+          <!-- 6. Cruise Control -->
+          <div class="form-group">
+            <label class="col-md-4">Cruise Control</label>
+            <div class="col-md-8">
+              <%= o.check_box :cruise_control, checked: @bike_model.extra_fields[:cruise_control].to_i.one?, "class" => "nomargin" %>
+            </div>
+          </div>
+
+          <!-- 7. Portable Battery -->
+          <div class="form-group">
+            <label class="col-md-4">Portable Battery</label>
+            <div class="col-md-8">
+              <%= o.check_box :portable_battery, checked: @bike_model.extra_fields[:portable_battery].to_i.one?, "class" => "nomargin" %>
+            </div>
+          </div>
+
+          <!-- 8. USB Charging Port -->
+          <div class="form-group">
+            <label class="col-md-4">USB Charging Port</label>
+            <div class="col-md-8">
+              <%= o.check_box :usb_charging_port, checked: @bike_model.extra_fields[:usb_charging_port].to_i.one?, "class" => "nomargin" %>
+            </div>
+          </div>
+
+          <!-- 9. DRL's -->
+          <div class="form-group">
+            <label class="col-md-4">DRL's</label>
+            <div class="col-md-8">
+              <%= o.check_box :drls, checked: @bike_model.extra_fields[:drls].to_i.one?, "class" => "nomargin" %>
+            </div>
+          </div>
+
+          <!-- 10. Immobilizer -->
+          <div class="form-group">
+            <label class="col-md-4">Immobilizer</label>
+            <div class="col-md-8">
+              <%= o.check_box :immobilizer, checked: @bike_model.extra_fields[:immobilizer].to_i.one?, "class" => "nomargin" %>
+            </div>
+          </div>
+
+          <!-- 11. Stand Sensor -->
+          <div class="form-group">
+            <label class="col-md-4">Stand Sensor</label>
+            <div class="col-md-8">
+              <%= o.check_box :stand_sensor, checked: @bike_model.extra_fields[:stand_sensor].to_i.one?, "class" => "nomargin" %>
+            </div>
+          </div>
+
+          <!-- 12. Front Suspension Type -->
+          <div class="form-group">
+            <label class="col-md-4">Front Suspension Type</label>
+            <div class="col-md-8">
+              <%= o.text_field :front_suspension_type, value: @bike_model.extra_fields[:front_suspension_type] %>
+            </div>
+          </div>
+
+          <!-- 13. Rear Suspension Type -->
+          <div class="form-group">
+            <label class="col-md-4">Rear Suspension Type</label>
+            <div class="col-md-8">
+              <%= o.text_field :rear_suspension_type, value: @bike_model.extra_fields[:rear_suspension_type] %>
+            </div>
+          </div>
+
+          <!-- 14. Regenerative Braking -->
+          <div class="form-group">
+            <label class="col-md-4">Regenerative Braking</label>
+            <div class="col-md-8">
+              <%= o.check_box :regenerative_braking, checked: @bike_model.extra_fields[:regenerative_braking].to_i.one?, "class" => "nomargin" %>
+            </div>
+          </div>
+
+          <!-- 15. Front Brake Type -->
+          <div class="form-group">
+            <label class="col-md-4">Front Brake Type</label>
+            <div class="col-md-8">
+              <%= o.text_field :front_brake_type, value: @bike_model.extra_fields[:front_brake_type] %>
+            </div>
+          </div>
+
+          <!-- 16. Rear Brake Type -->
+          <div class="form-group">
+            <label class="col-md-4">Rear Brake Type</label>
+            <div class="col-md-8">
+              <%= o.text_field :rear_brake_type, value: @bike_model.extra_fields[:rear_brake_type] %>
+            </div>
+          </div>
+
+          <!-- 17. Acceleration (0-100)km -->
+          <div class="form-group">
+            <label class="col-md-4">Acceleration (0-100 km/h)</label>
+            <div class="col-md-8">
+              <%= o.text_field :acceleration_0_100_kmh, value: @bike_model.extra_fields[:acceleration_0_100_kmh] %>
+            </div>
+          </div>
+
+          <!-- Additional Electric Fields (maintaining existing functionality) -->
+          <div class="form-group">
+            <label class="col-md-4">Charging Time :</label>
+              <div class="col-md-8">
+                  <span class="field-desc">Hours</span>
+                  <%=  f.text_field :charging_time,
+                       size: 20,
+                       value: ( @bike_model ? @bike_model.charging_time : "" ),
+                       "data-parsley-type"=>"number",
+                       "data-parsley-trigger" => "change",
+                       "data-parsley-maxlength" => "3",
+                       "data-parsley-min" => "1",
+                       "class" => "pull-left"
+                  %>
+              </div>
+          </div>
+
+          <div class="form-group">
+            <label class="col-md-4">Range :</label>
+              <div class="col-md-8">
+                  <span class="field-desc">KM</span>
+                  <%=  f.text_field :range,
+                       size: 20,
+                       value: ( @bike_model ? @bike_model.range : "" ),
+                       "data-parsley-type"=>"digits",
+                       "data-parsley-trigger" => "change",
+                       "data-parsley-maxlength"=>"10",
+                       "data-parsley-min" => "1",
+                       "class" => "pull-left"
+                  %>
+              </div>
+          </div>
+
+          <% BikeModel.locale_columns(:battery_type).each do |column| %>
+            <div class="form-group">
+              <%= f.label column, :class=>"col-md-4" %>
+              <div class="col-md-8">
+                <%=  f.text_field column, :size=>20 %>
+              </div>
+            </div>
+          <% end %>
+
+          <div class="form-group">
+            <label class="col-md-4">Battery Voltage</label>
+            <div class="col-md-8">
+              <div class="pull-left">
+                <%= o.text_field :battery_voltage_v, value: @bike_model.extra_fields[:battery_voltage_v], "data-parsley-type"=>"number", "data-parsley-maxlength"=>"4" %>
+              </div>
+              <span class="field-desc">V</span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="col-md-4">Battery Capacity</label>
+            <div class="col-md-8">
+              <div class="pull-left">
+                <%= o.text_field :battery_capacity_ah, value: @bike_model.extra_fields[:battery_capacity_ah], "data-parsley-type"=>"number", "data-parsley-maxlength"=>"4" %>
+              </div>
+              <span class="field-desc">Ah</span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="col-md-4">Charging Time (0-100%)</label>
+            <div class="col-md-8">
+              <div class="pull-left">
+                <%= o.text_field :charging_time_100, value: @bike_model.extra_fields[:charging_time_100], "data-parsley-type"=>"number", "data-parsley-maxlength"=>"3" %>
+              </div>
+              <span class="field-desc">Hours</span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="col-md-4">Charging Time (0-80%)</label>
+            <div class="col-md-8">
+              <div class="pull-left">
+                <%= o.text_field :charging_time_80, value: @bike_model.extra_fields[:charging_time_80], "data-parsley-type"=>"number", "data-parsley-maxlength"=>"3" %>
+              </div>
+              <span class="field-desc">Hours</span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="col-md-4">Fast Charging Availability</label>
+            <div class="col-md-8">
+              <%= o.check_box :fast_charging_available, checked: @bike_model.extra_fields[:fast_charging_available].to_i.one?, "class" => "nomargin" %>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="col-md-4">Fast Charging Time (0-80%)</label>
+            <div class="col-md-8">
+              <div class="pull-left">
+                <%= o.text_field :fast_charging_time_80, value: @bike_model.extra_fields[:fast_charging_time_80], "data-parsley-type"=>"number", "data-parsley-maxlength"=>"3" %>
+              </div>
+              <span class="field-desc">Hours</span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="col-md-4">Fast Charger Cost</label>
+            <div class="col-md-8">
+              <%= o.text_field :fast_charger_cost, value: @bike_model.extra_fields[:fast_charger_cost] %>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="col-md-4">Swappable Battery</label>
+            <div class="col-md-8">
+              <%= o.check_box :swappable_battery, checked: @bike_model.extra_fields[:swappable_battery].to_i.one?, "class" => "nomargin" %>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="col-md-4">Motor Type</label>
+            <div class="col-md-8">
+              <%= o.text_field :motor_type, value: @bike_model.extra_fields[:motor_type] %>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="col-md-4">Motor IP Rating</label>
+            <div class="col-md-8">
+              <%= o.text_field :motor_ip_rating, value: @bike_model.extra_fields[:motor_ip_rating] %>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="col-md-4">Headlight Type</label>
+            <div class="col-md-8">
+              <%= o.text_field :headlight_type, value: @bike_model.extra_fields[:headlight_type] %>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="col-md-4">Brake System</label>
+            <div class="col-md-8">
+              <%= o.select :brake_system, options_for_select(["ABS","CBS"], @bike_model.extra_fields[:brake_system]), { prompt: "- Select -" }, "data-parsley-trigger" => "change" %>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="col-md-4">Seat Height</label>
+            <div class="col-md-8">
+              <div class="pull-left">
+                <%= o.text_field :seat_height_mm, value: @bike_model.extra_fields[:seat_height_mm], "data-parsley-type"=>"digits", "data-parsley-maxlength"=>"4" %>
+              </div>
+              <span class="field-desc">mm</span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="col-md-4">Storage Volume</label>
+            <div class="col-md-8">
+              <div class="pull-left">
+                <%= o.text_field :storage_volume_l, value: @bike_model.extra_fields[:storage_volume_l], "data-parsley-type"=>"number", "data-parsley-maxlength"=>"5" %>
+              </div>
+              <span class="field-desc">L</span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="col-md-4">Acceleration (0-40 km/h)</label>
+            <div class="col-md-8">
+              <%= o.text_field :acceleration_0_40_kmh, value: @bike_model.extra_fields[:acceleration_0_40_kmh] %>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="col-md-4">Acceleration (0-60 km/h)</label>
+            <div class="col-md-8">
+              <%= o.text_field :acceleration_0_60_kmh, value: @bike_model.extra_fields[:acceleration_0_60_kmh] %>
+            </div>
+          </div>
+        <% end %>
+    </div>
+
+    <!-- PETROL BIKE FIELDS - Ordered according to "Existing Spaces for Petrol bikes" column -->
+    <div id="fields-for-other-engines">
+      
+      <!-- 1. Battery Type (OR) - Using locale columns for battery_type -->
+      <% BikeModel.locale_columns(:battery_type).each do |column| %>
+        <div class="form-group">
+          <%= f.label column, :class=>"col-md-4" %>
+          <div class="col-md-8">
+            <%=  f.text_field column, :size=>20 %>
+          </div>
+        </div>
+      <% end %>
+
+      <!-- 2. Power -->
+      <div class="form-group">
+        <label class="col-md-4">Power :</label>
+            <div class="col-md-4">
+                <span id = "power_field_non_electric" class="field-desc">Hp</span>
+                <span id='power_field_electric' class="field-desc">W</span>
+                <%=  f.text_field :engine_power, :size=>20, :value=>( @bike_model ? @bike_model.engine_power : "N/A" ),"data-parsley-required" => "true","data-parsley-type"=>"number" ,"data-parsley-trigger" => "change","data-parsley-maxlength"=>"7", "class" => "pull-left" %>
+            </div>
+
+          <div class="col-md-4">
+              <span class="field-desc">RPM</span>
+              <%=  f.text_field :engine_power_second_value, :size=>20, :value=>( @bike_model ? @bike_model.engine_power_second_value : "N/A" ),"data-parsley-type"=>"number" ,"data-parsley-trigger" => "change","data-parsley-maxlength"=>"7", "class" => "pull-left" %>
+          </div>
+      </div>
+
+      <!-- 3. Torque -->
+      <div class="form-group">
+        <label class="col-md-4">Torque :</label>
+            <div class="col-md-4">
+              <span class="field-desc">Nm</span>
+              <%=  f.text_field :torque, :size=>20, :value=>(  @bike_model ?  @bike_model.torque : "N/A" ), "data-parsley-required" => "true","data-parsley-type"=>"number" ,"data-parsley-trigger" => "change","data-parsley-maxlength"=>"7", "class" => "pull-left" %>
+            </div>
+            <div class="col-md-4">
+              <span class="field-desc">RPM</span>
+              <%=  f.text_field :torque_second_value, :size=>20, :value=>(  @bike_model ? @bike_model.torque_second_value : "N/A" ), "data-parsley-type"=>"number" ,"data-parsley-trigger" => "change","data-parsley-maxlength"=>"7", "class" => "pull-left" %>
+            </div>
+      </div>
+
+      <%= f.fields_for :extra_fields do |o| %>
+        <!-- 4. Portable Battery -->
+        <div class="form-group">
+          <label class="col-md-4">Portable Battery</label>
+          <div class="col-md-8">
+            <%= o.check_box :portable_battery, checked: @bike_model.extra_fields[:portable_battery].to_i.one?, "class" => "nomargin" %>
+          </div>
+        </div>
+      <% end %>
+
+      <!-- 5. Starting -->
+      <div class="form-group">
+            <label class="col-md-4">Starting</label>
+            <div class="col-md-8">
+              <%= f.text_field :starting %>
+            </div>
+      </div>
+
+      <!-- 6. Frame -->
+      <div class="form-group">
+            <label class="col-md-4">Frame</label>
+            <div class="col-md-8">
+              <%= f.text_field :frame %>
+            </div>
+      </div>
+
+      <!-- 7. Length -->
+      <div class="form-group">
+            <label class="col-md-4">Length</label>
+            <div class="col-md-8">
+              <div class="pull-left">
+              <%= f.text_field :dimension,"data-parsley-required" => "true","data-parsley-type"=>"digits" ,"data-parsley-trigger" => "change","data-parsley-maxlength"=>"4" %>
+            </div>
+        <span class="field-desc">mm</span>
+              </div>
+      </div>
+
+      <!-- 8. Width -->
+      <div class="form-group">
+        <label class="col-md-4">Width</label>
+        <div class="col-md-8">
+          <div class="pull-left">
+          <%= f.text_field :width,"data-parsley-required" => "true","data-parsley-type"=>"digits" ,"data-parsley-trigger" => "change","data-parsley-maxlength"=>"4" %>
+        </div>
+        <span class="field-desc">mm</span>
+        </div>
+      </div>
+
+      <!-- 9. Height -->
+      <div class="form-group">
+        <label class="col-md-4">Height</label>
+        <div class="col-md-8">
+          <div class="pull-left">
+          <%= f.text_field :height,"data-parsley-required" => "true","data-parsley-type"=>"digits" ,"data-parsley-trigger" => "change","data-parsley-maxlength"=>"4" %>
+        </div>
+        <span class="field-desc">mm</span>
+        </div>
+      </div>
+
+      <!-- 10. Wheel Base -->
+      <div class="form-group">
+        <label class="col-md-4">Wheel Base</label>
+        <div class="col-md-8">
+          <div class="pull-left">
+          <%= f.text_field :wheel_base,"data-parsley-required" => "true","data-parsley-type"=>"digits" ,"data-parsley-trigger" => "change", "data-parsley-maxlength" => "4" %>
+            </div>
+        <span class="field-desc">mm</span>
+        </div>
+      </div>
+
+      <!-- 11. Ground Clearance -->
+      <div class="form-group">
+            <label class="col-md-4">Ground Clearance</label>
+            <div class="col-md-8">
+              <div class="pull-left">
+              <%= f.text_field :ground_clearance,"data-parsley-required" => "true","data-parsley-type"=>"digits" ,"data-parsley-trigger" => "change","data-parsley-maxlength"=>"3" %>
+                </div>
+        <span class="field-desc">mm</span>
+            </div>
+      </div>
+
+      <!-- 12. Tyre Size Front -->
+      <div class="form-group">
+          <label class="col-md-4">Tyre Size Front</label>
+          <div class="col-md-2">
+            <%= f.text_field :front_tyre,"data-parsley-required" => "true","step"=>"00.0","data-parsley-type"=>"number","data-parsley-trigger" => "change","data-parsley-maxlength"=>"4" %>
+          </div>
+          <div class="col-md-2">
+            <%= f.text_field :front_tyre_second,"data-parsley-required" => "true","data-parsley-type"=>"digits" ,"data-parsley-trigger" => "change","data-parsley-maxlength"=>"2" %>
+          </div>
+      </div>
+
+      <!-- 13. Tyre Size Rear -->
+      <div class="form-group">
+          <label class="col-md-4">Tyre Size Rear</label>
+          <div class="col-md-2">
+            <%= f.text_field :back_tyre,"data-parsley-required" => "true","step"=>"00.0","data-parsley-type"=>"number" ,"data-parsley-trigger" => "change","data-parsley-maxlength"=>"4" %>
+          </div>
+          <div class="col-md-2">
+            <%= f.text_field :back_tyre_second,"data-parsley-required" => "true","data-parsley-type"=>"digits" ,"data-parsley-trigger" => "change","data-parsley-maxlength"=>"2" %>
+          </div>
+      </div>
+
+      <!-- 14. Dry Weight -->
+      <div class="form-group">
+          <label class="col-md-4">Dry Weight</label>
+          <div class="col-md-8">
+            <div class="pull-left">
+            <%= f.text_field :dry_weight,"data-parsley-required" => "true","step"=>"00.0","data-parsley-type"=>"number" ,"data-parsley-trigger" => "change","data-parsley-maxlength"=>"5" %>
+              </div>
+        <span class="field-desc">KG</span>
+          </div>
+      </div>
+
+      <%= f.fields_for :extra_fields do |o| %>
+        <!-- 15. Storage Volume -->
+        <div class="form-group">
+          <label class="col-md-4">Storage Volume</label>
+          <div class="col-md-8">
+            <div class="pull-left">
+              <%= o.text_field :storage_volume_l, value: @bike_model.extra_fields[:storage_volume_l], "data-parsley-type"=>"number", "data-parsley-maxlength"=>"5" %>
+            </div>
+            <span class="field-desc">L</span>
+          </div>
+        </div>
+
+        <!-- 16. Load Capacity -->
+        <div class="form-group">
+          <label class="col-md-4">Load Capacity</label>
+          <div class="col-md-8">
+            <div class="pull-left">
+              <%= o.text_field :load_capacity_kg, value: @bike_model.extra_fields[:load_capacity_kg], "data-parsley-type"=>"digits", "data-parsley-maxlength"=>"4" %>
+            </div>
+            <span class="field-desc">KG</span>
+          </div>
+        </div>
+      <% end %>
+
+      <!-- 17. Wheel Size -->
+      <div class="form-group">
+        <label class="col-md-4">Wheel Size</label>
+        <div class="col-md-8">
+          <div class="pull-left">
+          <%= f.text_field :wheel_size,"data-parsley-required" => "false","data-parsley-type"=>"digits" ,"data-parsley-trigger" => "change","data-parsley-maxlength"=>"2" %>
+          </div>
+        <span class="field-desc">in</span>
+        </div>
+      </div>
+
+      <!-- 18. Top Speed -->
+      <div class="form-group">
+        <label class="col-md-4">Top Speed :</label>
+        <div class="col-md-8">
+          <span class="field-desc">KM/H</span>
+          <%=  f.text_field :top_speed, :size=>20  ,"data-parsley-required" => "true","data-parsley-type"=>"digits" ,"data-parsley-trigger" => "change","data-parsley-maxlength"=>"7", "class" => "pull-left"%>
+        </div>
+      </div>
+
+      <!-- Additional Petrol Fields (maintaining existing functionality) -->
+      <div class="form-group">
+        <label class="col-md-4">Engine Type</label>
+        <div class="col-md-8">
+          <%= f.text_field :engine_type %>
+        </div>
+      </div>
+
+      <div class="form-group">
+         <label class="col-md-4">Displacement</label>
+         <div class="col-md-8">
+           <div class="pull-left">
+           <%= f.text_field :displacement, "step"=>"00.0", "data-parsley-type"=>"number","data-parsley-trigger" => "change","data-parsley-maxlength"=>"5" %>
+           </div>
+           <span class="field-desc">cc</span>
+         </div>
+      </div>
+
+      <div class="form-group">
+        <label class="col-md-4">Bore</label>
+        <div class="col-md-2">
+          <%= f.text_field :bore_and_stroke,"step"=>"00.0","data-parsley-type"=>"number" ,"data-parsley-trigger" => "change","data-parsley-maxlength"=>"4" %>
+        </div>
+        <label class="col-md-1">Stroke</label>
+        <div class="col-md-5">
+          <div class="pull-left">
+            <%= f.text_field :stroke,"step"=>"00.0","data-parsley-type"=>"number","data-parsley-trigger" => "change","data-parsley-maxlength"=>"4" %>
+          </div>
+          <span class="field-desc">mm</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+          <label class="col-md-4">Compression Ratio</label>
+          <div class="col-md-8">
+            <div class="pull-left">
+                <%= f.text_field :compression_ratio,"step"=>"00.0","data-parsley-type"=>"number","data-parsley-trigger" => "change","data-parsley-maxlength"=>"5" %>
+            </div>
+            <span class="field-desc">:1</span>
+         </div>
+      </div>
+
+      <div class="form-group">
+            <label class="col-md-4">Clutch</label>
+            <div class="col-md-8">
+              <%= f.text_field :clutch %>
+            </div>
+      </div>
+
+      <div class="form-group">
+            <label class="col-md-4">Fuel Tank Capacity</label>
+            <div class="col-md-8">
+              <div class="pull-left">
+                <%= f.text_field :petrol_capacity, "step"=>"00.0","data-parsley-type"=>"number" ,"data-parsley-trigger" => "change","data-parsley-maxlength"=>"5" %>
+              </div>
+        <span class="field-desc">L</span>
+            </div>
+      </div>
+
+      <div class="form-group">
+        <label class="col-md-4">Fuel Average :</label>
+        <div class="col-md-8">
+          <span class="field-desc">KM/L</span>
+          <%=  f.text_field :fuel_average, :size=>20,"data-parsley-type"=>"number","data-parsley-trigger" => "change","data-parsley-maxlength"=>"7", "class" => "pull-left" %>
+        </div>
+      </div>
+
+      <div class="form-group">
+            <label class="col-md-4">Transmission</label>
+            <div class="col-md-8">
+              <div class="pull-left">
+              <%= f.text_field :transmission,"data-parsley-type"=>"digits" ,"data-parsley-trigger" => "change","data-parsley-maxlength"=>"1" %>
+                </div>
+        <span class="field-desc">-speed</span>
+            </div>
+      </div>
+
+      <%= f.fields_for :extra_fields do |o| %>
+        <div class="form-group">
+          <label class="col-md-4">Cooling System</label>
+          <div class="col-md-8">
+            <%= o.select :cooling_system, options_for_select(["Air","Oil","Liquid"], @bike_model.extra_fields[:cooling_system]), { prompt: "- Select -" }, "data-parsley-trigger" => "change" %>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="col-md-4">Fuel System</label>
+          <div class="col-md-8">
+            <%= o.text_field :fuel_system, value: @bike_model.extra_fields[:fuel_system] %>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="col-md-4">Transmission Type</label>
+          <div class="col-md-8">
+            <%= o.select :transmission_type, options_for_select(["Manual","CVT","DCT"], @bike_model.extra_fields[:transmission_type]), { prompt: "- Select -" }, "data-parsley-trigger" => "change" %>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="col-md-4">Headlight Type</label>
+          <div class="col-md-8">
+            <%= o.text_field :headlight_type, value: @bike_model.extra_fields[:headlight_type] %>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="col-md-4">Brake System</label>
+          <div class="col-md-8">
+            <%= o.select :brake_system, options_for_select(["ABS","CBS"], @bike_model.extra_fields[:brake_system]), { prompt: "- Select -" }, "data-parsley-trigger" => "change" %>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="col-md-4">Front Suspension Type</label>
+          <div class="col-md-8">
+            <%= o.text_field :front_suspension_type, value: @bike_model.extra_fields[:front_suspension_type] %>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="col-md-4">Rear Suspension Type</label>
+          <div class="col-md-8">
+            <%= o.text_field :rear_suspension_type, value: @bike_model.extra_fields[:rear_suspension_type] %>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="col-md-4">Front Brake Type</label>
+          <div class="col-md-8">
+            <%= o.text_field :front_brake_type, value: @bike_model.extra_fields[:front_brake_type] %>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="col-md-4">Rear Brake Type</label>
+          <div class="col-md-8">
+            <%= o.text_field :rear_brake_type, value: @bike_model.extra_fields[:rear_brake_type] %>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="col-md-4">Speedometer</label>
+          <div class="col-md-8">
+            <%= o.select :speedometer, options_for_select(["Analogue","Digital","MID"], @bike_model.extra_fields[:speedometer]), { prompt: "- Select -" } %>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="col-md-4">Smartphone Connectivity</label>
+          <div class="col-md-8">
+            <label class="checkbox-inline"><%= o.check_box :bluetooth_connectivity, checked: @bike_model.extra_fields[:bluetooth_connectivity].to_i.one?, class: "nomargin" %> Bluetooth</label>
+            <label class="checkbox-inline"><%= o.check_box :app_control, checked: @bike_model.extra_fields[:app_control].to_i.one?, class: "nomargin" %> App Control</label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="col-md-4">Cruise Control</label>
+          <div class="col-md-8">
+            <%= o.check_box :cruise_control, checked: @bike_model.extra_fields[:cruise_control].to_i.one?, "class" => "nomargin" %>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="col-md-4">USB Charging Port</label>
+          <div class="col-md-8">
+            <%= o.check_box :usb_charging_port, checked: @bike_model.extra_fields[:usb_charging_port].to_i.one?, "class" => "nomargin" %>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="col-md-4">DRL's</label>
+          <div class="col-md-8">
+            <%= o.check_box :drls, checked: @bike_model.extra_fields[:drls].to_i.one?, "class" => "nomargin" %>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="col-md-4">Immobilizer</label>
+          <div class="col-md-8">
+            <%= o.check_box :immobilizer, checked: @bike_model.extra_fields[:immobilizer].to_i.one?, "class" => "nomargin" %>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="col-md-4">Stand Sensor</label>
+          <div class="col-md-8">
+            <%= o.check_box :stand_sensor, checked: @bike_model.extra_fields[:stand_sensor].to_i.one?, "class" => "nomargin" %>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="col-md-4">Seat Height</label>
+          <div class="col-md-8">
+            <div class="pull-left">
+              <%= o.text_field :seat_height_mm, value: @bike_model.extra_fields[:seat_height_mm], "data-parsley-type"=>"digits", "data-parsley-maxlength"=>"4" %>
+            </div>
+            <span class="field-desc">mm</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="col-md-4">Acceleration (0-100)km</label>
+          <div class="col-md-8">
+            <%= o.text_field :acceleration_0_100_kmh, value: @bike_model.extra_fields[:acceleration_0_100_kmh] %>
+          </div>
+        </div>
+      <% end %>
+    </div>
+
+    <% end %>
+
+  <legend class="">SEO Section</legend>
+
+  <% BikeManufacturer.locale_columns(:page_title).each do |column| %>
+  <div class="form-group">
+    <%= f.label column, :class=>"col-md-4" %>
+    <div class="col-md-8">
+      <%= f.text_field column, "data-parsley-trigger" => "change" %>
+    </div>
+  </div>
+  <% end %>
+
+    <% BikeManufacturer.locale_columns(:heading).each do |column| %>
+    <div class="form-group">
+      <%= f.label column, :class=>"col-md-4" %>
+      <div class="col-md-8">
+        <%= f.text_field column, "data-parsley-trigger" => "change" %>
+      </div>
+    </div>
+    <% end %>
+    <% BikeManufacturer.locale_columns(:meta_description).each do |column| %>
+      <div class="form-group">
+        <%= f.label column, :class=>"col-md-4" %>
+        <div class="col-md-8">
+          <%= f.text_area column, "data-parsley-trigger" => "change" %>
+        </div>
+      </div>
+    <% end %>
+
+  <% BikeManufacturer.locale_columns(:keywords).each do |column| %>
+  <div class="form-group">
+    <%= f.label column, :class=>"col-md-4" %>
+    <div class="col-md-8">
+      <%= f.text_area column, "data-parsley-trigger" => "change" %>
+    </div>
+  </div>
+  <% end %>
+
+  <% unless @bike_model.next_year_model %>
+    <div class="form-group">
+      <label class="col-md-4">Favorite Model 1: </label>
+      <%
+         unless @favourite_comparisons.blank?
+           item_1 = @favourite_comparisons[0]
+           make_1 = item_1.bike2.bike_manufacturer.id
+           model_1 = item_1.bike2.id
+           unless @favourite_comparisons[1].blank?
+             item_2 = @favourite_comparisons[1]
+             make_2 = item_2.bike2.bike_manufacturer_id
+             model_2 = item_2.bike2.id
+           end
+         end %>
+      <div class="col-md-8">
+        <%= select_tag :make_1,options_for_makes_popularity_wise(BikeManufacturer.all_cached,make_1),:class=>"chzn-select",:prompt => "All Makes",:onchange=>"updateModels('bike', this.value, $('#model_1'),'Model');reloadChosen('#model_1');","data-parsley-trigger" => "change", "data-parsley-error-message" => "Please select make"%>
+        <%= select_tag :model_1, raw("<option value=''>- Model -</option>" + options_for_select(BikeModel.get_models(make_1).map {|m| [m.name,m.id]}, model_1)),:class=>"chzn-select",:prompt => "All Model","data-parsley-trigger" => "change", "data-parsley-error-message" => "Please select model"%>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <div class="col-md-8 col-md-offset-4">
+        <%= check_box :featured_1, "comparison", {:checked=>((@favourite_comparisons.present? && @favourite_comparisons[0].present? and @favourite_comparisons[0].is_featured==true) ? true :false)}, "1", "0" %> Featured&nbsp;&nbsp;
+        <%= link_to "Remove Comparison", remove_bike_comparison_admin_bike_model_path(@bike_model, :comparison_id => @favourite_comparisons[0].id)  unless item_1.blank? %>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="col-md-4">Favorite Model 2: </label>
+      <div class="col-md-8">
+        <%= select_tag :make_2, options_for_makes_popularity_wise(BikeManufacturer.all_cached,make_2 ), prompt: "- Make -", :class=>"chzn-select", :onchange => "updateModels('bike',this.value, $('#model_2'), '- Model -'); reloadChosen('#model_2');" %>
+        <%= select_tag :model_2, raw("<option value=''>- Model -</option>" + options_for_select(BikeModel.get_models(make_2).map {|m| [m.name,m.id]}, model_2)), {:class=>"chzn-select"} %>
+        <br />
+        <%= check_box :featured_2, "comparison", {:checked=>((@favourite_comparisons.present? && @favourite_comparisons[1].present? and @favourite_comparisons[1].is_featured==true) ? true :false)}, "1", "0" %> Featured&nbsp;&nbsp;
+      </div>
+      <%= link_to "Remove Comparison", remove_bike_comparison_admin_bike_model_path(@bike_model, :comparison_id => @favourite_comparisons[1].id)  unless item_2.blank? %>
+    </div>
+
+    <div class="form-group">
+      <label class="col-md-4">Display Position: </label>
+      <div class="col-md-8">
+        <%= f.number_field :display_position, "placeholder" => "Position", "data-parsley-type" => "number", "data-parsley-trigger" => "change",min: 1 %>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="col-md-4">Colors: </label>
+      <div class="col-md-8">
+        <div id="mx">
+          <div id="bike_model_colors" value="0"></div>
+      </div>
+        <%=link_to(" Click To Enter More Colors ", "javascript:", :class=>'btn btn-primary mt10', :onclick => "create_color_textfields(this)") %>
+        <div id="error" style="margin-top:10px"></div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="col-md-4">Next Year Model: </label>
+      <div class="col-md-8">
+        <% if @bike_model.active? %>
+            <%= (link_to 'Edit next year model', edit_admin_bike_model_url(@bike_model.child)) if @bike_model.child.present? %>
+            <%= (link_to 'Add next year model', new_admin_bike_model_url(:bike_model_id => @bike_model.id, :next_year_model => true)) unless @bike_model.child.present? %>
+        <% else %>
+            Bike Model is not Active
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
+  <div class="form-group">
+      <div class="col-md-8 col-md-offset-4">
+        <input type="submit" name="Submit" value="Submit" id="submit_form" class="btn btn-primary" onclick="concatenate_colors_values_to_single_value(); concatenate_pros_and_cons_values_to_single_value(); clear_fuel_type_related_fields();" />
+        <input name="bike_model_id" type="hidden" id="bike_model_id" value="<%=  @bike_model.id  if @bike_model %>" />
+        <%=  f.hidden_field :colors ,:id=>'colors' %>
+        <%=  f.hidden_field :pros ,:id=>'pros'%>
+        <%=  f.hidden_field :pros_ur ,:id=>'pros_ur'%>
+        <%=  f.hidden_field :cons ,:id=>'cons'%>
+        <%=  f.hidden_field :cons_ur ,:id=>'cons_ur'%>
+      </div>
+  </div>
+
+<% end %>
+
+<% content_for :inline_js do%>
+  <script>
+    create_textfields();
+     colors_counter = 0;
+      function set_div_color(color_code)
+      {
+          var class_of_color_div = $(color_code).attr('id');
+          var color_code = $(color_code).val();
+          $('.' + class_of_color_div).css('background-color', color_code);
+      }
+    $(document).ready(function() {
+      var fuel_type = $('#bike_model_fuel_type :selected').text();
+      show_relevant_fuel_type_fields(fuel_type);
+
+      $('[data-behaviour~=datepicker]').datepicker({
+        dateFormat: 'yy-mm-dd',
+        changeMonth: true,
+        changeYear: true,
+        format: 'yyyy-mm-dd'
+      });
+
+       var values = $('#colors').val();
+        if(values!=undefined || values!='')
+        {
+          var colors_array=values.split(',');
+            for(j=0;j<(colors_array.length);j+=2)
+            {
+                create_color_textfields();
+                $('#bike_model_colors_'+(colors_counter-1)).val(colors_array[j]);
+                $('#bike_model_colors_'+colors_counter).val(colors_array[j+1]);
+                $('.bike_model_colors_'+(j+1)).css('background-color',colors_array[j]);
+            }
+        }
+        $('.bike_color_chooser').keyup(function() {
+            console.log(this);
+            set_div_color(this);
+        });
+    });
+
+    function create_color_textfields()
+    {
+        var currGroup = $("<div class='textboxes mt10'>");
+        for (i = 0; i < 2; i++)
+        {
+            colors_counter++;
+            if(colors_counter%2 != 0)
+            {
+              currGroup.append("<input type='text' style='width:90px; margin-right:15px;' name='bike_model_colors' placeholder='#000000' data-parsley-maxlength='7' data-parsley-errors-container='#error' class='bike_color_chooser' id='bike_model_colors_"+colors_counter+"'/>");
+            }
+            else
+            {
+              currGroup.append("<input type='text' style='width:135px; margin-right:15px;' name='bike_model_colors' data-parsley-pattern = '^[A-Za-z ]{3,50}$'  placeholder='Name' data-parsley-errors-container='#error' id='bike_model_colors_"+colors_counter+"'/>");
+            }
+        }
+
+        jQuery("#mx").append(currGroup);
+        currGroup.push("<span style='width: 30px;height: 30px;display: inline-block;border-radius: 50%;vertical-align: -12px;' class='bike_model_colors_"+(colors_counter-1)+"'></span></div>");
+        $('#bike_model_colors_'+(colors_counter-1)).keydown(function() {
+            set_div_color(this);
+        });
+    }
+
+    function concatenate_colors_values_to_single_value()
+    {
+        var values = $('input[name="bike_model_colors"]').map(function(){
+            return this.value
+        }).get()
+        $("#colors").val(values);
+    }
+
+    function concatenate_pros_and_cons_values_to_single_value()
+    {
+      var values = $('input[name="pros"]').map(function(){
+          return this.value
+      }).get()
+      $("#pros").val(values.join(";"));
+      values = $('input[name="pros_ur"]').map(function(){
+          return this.value
+      }).get()
+      $("#pros_ur").val(values.join(";"));
+      values = $('input[name="cons"]').map(function(){
+          return this.value
+      }).get()
+      $("#cons").val(values.join(";"));
+      var values = $('input[name="cons_ur"]').map(function(){
+          return this.value
+      }).get()
+      $("#cons_ur").val(values.join(";"));
+    }
+
+    function clear_fuel_type_related_fields(){
+      var other_fields = $('#fields-for-other-engines');
+      var electric_fields = $('#fields-for-electric-engines');
+
+      if($('#bike_model_fuel_type :selected').text() == "Electric") {
+        other_fields.find('input').val('');
+        other_fields.find('select').val('');
+      }
+      else {
+        electric_fields.find('input').val('');
+        electric_fields.find('select').val('');
+      }
+    }
+
+    function create_textfields()
+    {
+        var values = $('#pros').val();
+        if(values != undefined || values != '')
+        {
+          var value_array = values.split(';');
+          var wrapper = $(".pros_fields_wrap");
+          for(j=0; j<(value_array.length); j++)
+          {
+             $(wrapper).append("<div><input type='text' style='width:250px; margin-right:15px;' name='pros' value='" + value_array[j] + "' data-parsley-errors-container='#error' id='pros_"+ j +"'+/></div>")
+          }
+        }
+        values = $('#pros_ur').val();
+        if(values != undefined || values != '')
+        {
+          value_array = values.split(';');
+          wrapper = $(".pros_ur_fields_wrap");
+          for(j=0; j<(value_array.length); j++)
+          {
+             $(wrapper).append("<div><input type='text' style='width:250px; margin-right:15px;' name='pros_ur' value='" + value_array[j] + "' data-parsley-errors-container='#error' id='pros_ur_"+ j +"'+/></div>")
+          }
+        }
+        values = $('#cons').val();
+        if(values != undefined || values != '')
+        {
+          value_array = values.split(';');
+          wrapper = $(".cons_fields_wrap");
+          for(j=0; j<(value_array.length); j++)
+          {
+             $(wrapper).append("<div><input type='text' style='width:250px; margin-right:15px;' name='cons' value='" + value_array[j] + "' data-parsley-errors-container='#error' id='cons_"+ j +"'+/></div>")
+          }
+        }
+        values = $('#cons_ur').val();
+        if(values != undefined || values != '')
+        {
+          value_array = values.split(';');
+          wrapper = $(".cons_ur_fields_wrap");
+          for(j=0; j<(value_array.length); j++)
+          {
+             $(wrapper).append("<div><input type='text' style='width:250px; margin-right:15px;' name='cons_ur' value='" + value_array[j] + "' data-parsley-errors-container='#error' id='cons_ur_"+ j +"'+/></div>")
+          }
+        }
+    }
+
+    function addProOrCon(obj)
+    {
+      var wrapper_name = $(obj).attr('divclass')
+      var wrapper = $("." + wrapper_name);
+      var add_button = $(obj);
+      var name = $(obj).attr('name')
+      var val = $(wrapper).children().size()
+      $(wrapper).append("<div><input type='text' style='width:250px; margin-right:15px;' name='" + name + "' value='' data-parsley-errors-container='#error' id='" + name + "_" + val +"'+/></div>")
+      return false;
+    }
+
+    function show_relevant_fuel_type_fields(value) {
+      var other_fields = $('#fields-for-other-engines');
+      var electric_fields = $('#fields-for-electric-engines');
+      unit_for_electric_power = $('#power_field_electric')
+      unit_for_non_electric_power = $('#power_field_non_electric')
+      var to_hide = null;
+      var to_show = null;
+
+      if(value === 'Electric')
+      {
+        to_show = electric_fields;
+        to_hide = other_fields;
+        unit_for_non_electric_power.hide();
+        unit_for_electric_power.show();
+      }
+      else
+      {
+        to_show = other_fields;
+        to_hide = electric_fields;
+        unit_for_electric_power.hide();
+        unit_for_non_electric_power.show();
+      }
+
+      to_hide.hide();
+      to_show.show();
+    }
+
+     $('.add-image').click(function () {
+        var index = parseInt($('#pictures_count').val());
+        $('#moreUploads #div0').append('<div class="row mb20"></div><div class="col-md-4"><input type="radio" name="cover_photo" value="' + index + '"> Cover Photo &nbsp;<input id="file_upload_' + index + '" name="file_upload[' + index + ']" type="file" /></div>');
+        $('#pictures_count').val(index + 1);
+        $('#moreUploads #div0').append("<div class='col-md-3'><input type='text' name='image_description[" + index + "]'></div><div class='col-md-2'><input placeholder='Set image position' name='image_position[" + index + "]' type='number' style='width:100%' min='1' max='100' /></div>");
+    });
+
+  </script>
+<% end %>
